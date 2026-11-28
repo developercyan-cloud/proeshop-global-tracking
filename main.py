@@ -454,19 +454,55 @@ def add_event(
     )
 
 
+def _coordinate_pair(record):
+    keys = set(record.keys())
+    pairs = (
+        ("latitude", "longitude"),
+        ("lat", "longitude"),
+        ("lat", "lon"),
+        ("current_latitude", "current_longitude"),
+        ("location_latitude", "location_longitude"),
+    )
+    for lat_key, lon_key in pairs:
+        if lat_key not in keys or lon_key not in keys:
+            continue
+        try:
+            latitude = float(record[lat_key])
+            longitude = float(record[lon_key])
+        except (TypeError, ValueError):
+            continue
+        if -90 <= latitude <= 90 and -180 <= longitude <= 180:
+            return {"latitude": latitude, "longitude": longitude}
+    return None
+
+
+def _stored_delivery_proof(shipment):
+    keys = set(shipment.keys())
+    for name in ("delivery_proof_url", "proof_of_delivery_url", "proof_url", "delivery_proof", "proof_of_delivery"):
+        if name not in keys:
+            continue
+        value = str(shipment[name] or "").strip()
+        if value.startswith("/") and not value.startswith("//"):
+            return value
+        if value.startswith("https://") or value.startswith("http://"):
+            return value
+    return None
+
+
 def public_record(conn, shipment):
+    # Keep the latest 50 movements, then return them oldest-first for a readable timeline.
     events = conn.execute(
         """
-        SELECT status, description, city, country, source, created_at
-        FROM tracking_events
+        SELECT * FROM tracking_events
         WHERE shipment_id=?
-        ORDER BY id DESC
+        ORDER BY created_at DESC, id DESC
         LIMIT 50
         """,
         (shipment["id"],),
     ).fetchall()
+    events = list(reversed(events))
 
-    return {
+    result = {
         "tracking_number": shipment["tracking_number"],
         "order_ref": shipment["order_ref"],
         "carrier": "ProEshop Logistics",
@@ -478,19 +514,21 @@ def public_record(conn, shipment):
             "city": shipment["destination_city"],
             "country": shipment["destination_country"],
         },
-        "package_description": shipment["package_description"],
         "estimated_delivery": shipment["estimated_delivery"],
         "status": shipment["status"],
         "updated_at": shipment["updated_at"],
+        "coordinates": _coordinate_pair(shipment),
+        "delivery_proof": _stored_delivery_proof(shipment),
         "events": [
             {
                 "status": event["status"],
-                "description": event["description"],
+                # Do not expose free-form descriptions, which may contain personal data.
                 "location": ", ".join(
                     value
                     for value in (event["city"], event["country"])
                     if value
                 ) or None,
+                "coordinates": _coordinate_pair(event),
                 "source_label": (
                     "Actualización administrativa"
                     if event["source"] == "admin"
@@ -501,7 +539,7 @@ def public_record(conn, shipment):
             for event in events
         ],
     }
-
+    return result
 
 def require_admin(request: Request) -> None:
     if not request.session.get("admin"):
@@ -645,6 +683,59 @@ def create_from_webhook(payload: dict[str, Any]):
     }
 
 
+@app.post("/api/integrations/proeshop/tracking-links")
+async def proeshop_tracking_links(request: Request, x_proeshop_timestamp: str = Header(default=""),
+                                  x_proeshop_signature: str = Header(default="")):
+    """Return tracking numbers only to the signed ProEshop service integration."""
+    rate_limit("tracking-links:" + client_key(request), 30, 60)
+    if not SYNC_SECRET:
+        raise HTTPException(status_code=503, detail="Integración no configurada")
+    try:
+        timestamp = int(x_proeshop_timestamp)
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Firma no válida")
+    if abs(int(time.time()) - timestamp) > MAX_WEBHOOK_AGE:
+        raise HTTPException(status_code=401, detail="Firma no válida")
+    raw = await request.body()
+    expected = hmac.new(
+        SYNC_SECRET.encode(),
+        str(timestamp).encode() + b"." + raw,
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(expected, x_proeshop_signature.lower()):
+        raise HTTPException(status_code=401, detail="Firma no válida")
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=400, detail="JSON no válido")
+    order_refs = payload.get("order_refs") if isinstance(payload, dict) else None
+    if not isinstance(order_refs, list) or len(order_refs) > 100:
+        raise HTTPException(status_code=422, detail="Referencias de pedido no válidas")
+    refs = []
+    for ref in order_refs:
+        if not isinstance(ref, str):
+            raise HTTPException(status_code=422, detail="Referencias de pedido no válidas")
+        value = ref.strip().upper()
+        if not value or len(value) > 80 or not re.fullmatch(r"[A-Z0-9][A-Z0-9 ._-]{0,79}", value):
+            raise HTTPException(status_code=422, detail="Referencias de pedido no válidas")
+        refs.append(value)
+    if not refs:
+        return {"tracking_links": {}}
+    placeholders = ",".join("?" for _ in refs)
+    with db() as conn:
+        rows = conn.execute(
+            f"SELECT order_ref, tracking_number FROM shipments WHERE upper(order_ref) IN ({placeholders})",
+            tuple(refs),
+        ).fetchall()
+    return {
+        "tracking_links": {
+            row["order_ref"]: row["tracking_number"]
+            for row in rows
+            if row["tracking_number"]
+        }
+    }
+
+
 @app.get("/health")
 def health():
     return {
@@ -666,12 +757,12 @@ def home(request: Request):
 @app.get("/api/tracking/lookup")
 def lookup(request: Request, q: str):
     rate_limit("lookup:" + client_key(request), 30, 60)
-    value = q.strip().upper()[:100]
+    value = q.strip().upper()
 
-    if not value:
+    if not value or len(value) > 80 or not re.fullmatch(r"[A-Z0-9][A-Z0-9 ._-]{0,79}", value):
         raise HTTPException(
-            status_code=404,
-            detail="No se encontró información de seguimiento",
+            status_code=422,
+            detail="Introduce un número de guía o pedido válido.",
         )
 
     with db() as conn:

@@ -1,24 +1,79 @@
 const form=document.getElementById('lookup');
+const input=document.getElementById('q');
 const result=document.getElementById('result');
-form.addEventListener('submit',async e=>{
-  e.preventDefault();
-  const q=document.getElementById('q').value.trim();
+
+const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[char]));
+const formatDate=value=>{
+  if(!value)return 'No disponible';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?esc(value):new Intl.DateTimeFormat('es-CO',{
+    dateStyle:'medium',timeStyle:'short'
+  }).format(date);
+};
+const locationLabel=value=>[value?.city,value?.country].filter(Boolean).map(esc).join(', ')||'Por confirmar';
+const validCoordinates=point=>{
+  if(!point)return null;
+  const latitude=Number(point.latitude),longitude=Number(point.longitude);
+  return Number.isFinite(latitude)&&Number.isFinite(longitude)&&latitude>=-90&&latitude<=90&&longitude>=-180&&longitude<=180
+    ?{latitude,longitude}:null;
+};
+const mapMarkup=point=>{
+  const coordinates=validCoordinates(point);
+  if(!coordinates)return '';
+  const {latitude,longitude}=coordinates;
+  const delta=.01;
+  const bbox=[longitude-delta,latitude-delta,longitude+delta,latitude+delta].join(',');
+  const mapUrl='https://www.openstreetmap.org/export/embed.html?bbox='+encodeURIComponent(bbox)+'&layer=mapnik&marker='+latitude+','+longitude;
+  const externalUrl='https://www.openstreetmap.org/?mlat='+latitude+'&mlon='+longitude+'#map=15/'+latitude+'/'+longitude;
+  return '<section class="map-section"><h3>Ubicación del envío</h3><iframe title="Mapa de ubicación del envío" loading="lazy" referrerpolicy="no-referrer" src="'+esc(mapUrl)+'"></iframe><a href="'+esc(externalUrl)+'" target="_blank" rel="noopener noreferrer">Abrir mapa ↗</a></section>';
+};
+const proofMarkup=value=>{
+  const proof=String(value||'').trim();
+  if(!proof)return '';
+  const safe=(proof.startsWith('/')&&!proof.startsWith('//'))||/^https?:\/\//i.test(proof);
+  return safe?'<p class="proof"><a href="'+esc(proof)+'" target="_blank" rel="noopener noreferrer">Ver comprobante de entrega ↗</a></p>':'';
+};
+
+async function search(query){
+  const q=String(query||'').trim();
   if(!q)return;
   result.classList.remove('hidden');
-  result.textContent='Consultando envío…';
+  result.setAttribute('aria-busy','true');
+  result.innerHTML='<div class="result-card loading">Consultando envío…</div>';
   try{
-    const r=await fetch('/api/tracking/lookup?q='+encodeURIComponent(q));
-    if(!r.ok)throw Error();
-    const d=await r.json();
-    const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const loc=o=>[o?.city,o?.country].filter(Boolean).map(esc).join(', ')||'Por confirmar';
-    result.innerHTML='<div class="result-card"><div class="result-head"><strong>'+esc(d.tracking_number)+'</strong><span>'+esc(d.status)+'</span></div>'+
-      '<p class="hint">Pedido '+esc(d.order_ref)+' · '+esc(d.carrier)+'</p>'+
-      '<div class="route"><div><small>ORIGEN</small><b>'+loc(d.origin)+'</b></div><div><small>DESTINO</small><b>'+loc(d.destination)+'</b></div></div>'+
-      '<p class="hint">Entrega estimada: '+esc(d.estimated_delivery||'Por confirmar')+'</p><div class="timeline">'+
-      (d.events||[]).map(x=>'<article><b>'+esc(x.status)+'</b><p>'+esc(x.description)+'</p><small>'+esc(x.location||'')+' · '+esc(x.source_label)+' · '+esc(x.created_at)+'</small></article>').join('')+
-      '</div></div>';
-  }catch(_){
-    result.innerHTML='<div class="result-card error">No se encontró información de seguimiento. Verifica el número e inténtalo nuevamente.</div>';
+    const response=await fetch('/api/tracking/lookup?q='+encodeURIComponent(q),{
+      headers:{'Accept':'application/json'}
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(data.detail||'No se encontró información de seguimiento.');
+    const events=Array.isArray(data.events)?data.events:[];
+    const mapPoint=events.slice().reverse().find(event=>validCoordinates(event.coordinates))?.coordinates||data.coordinates;
+    result.innerHTML='<div class="result-card">'+
+      '<div class="result-head"><div><small>NÚMERO DE GUÍA</small><strong>'+esc(data.tracking_number)+'</strong></div><span>'+esc(data.status)+'</span></div>'+
+      '<div class="identifiers"><span>Número de pedido</span><strong>'+esc(data.order_ref)+'</strong><span>Transportadora</span><strong>'+esc(data.carrier)+'</strong></div>'+
+      '<p class="updated">Última actualización: <strong>'+formatDate(data.updated_at)+'</strong></p>'+
+      '<div class="route"><div><small>ORIGEN</small><b>'+locationLabel(data.origin)+'</b></div><div><small>DESTINO</small><b>'+locationLabel(data.destination)+'</b></div></div>'+
+      '<p class="estimated">Entrega estimada: <strong>'+esc(data.estimated_delivery||'Por confirmar')+'</strong></p>'+
+      mapMarkup(mapPoint)+proofMarkup(data.delivery_proof)+
+      '<section class="timeline-section"><h3>Movimientos</h3><div class="timeline">'+
+      (events.length?events.map(event=>'<article><span class="timeline-dot"></span><div><b>'+esc(event.status)+'</b><p>'+esc(event.location||'Ubicación no disponible')+'</p><small>'+formatDate(event.created_at)+'</small></div></article>').join(''):'<p class="empty-timeline">Aún no hay movimientos registrados.</p>')+
+      '</div></section></div>';
+  }catch(error){
+    result.innerHTML='<div class="result-card error">'+esc(error.message||'No se encontró información de seguimiento. Verifica el número e inténtalo nuevamente.')+'</div>';
+  }finally{
+    result.setAttribute('aria-busy','false');
   }
+}
+
+form.addEventListener('submit',event=>{
+  event.preventDefault();
+  search(input.value);
 });
+
+const directQuery=new URLSearchParams(window.location.search).get('q');
+if(directQuery){
+  input.value=directQuery;
+  form.requestSubmit();
+}
