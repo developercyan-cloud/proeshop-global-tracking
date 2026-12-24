@@ -61,10 +61,19 @@ async function search(query){
       ['Ancho',pkg.width_cm,'cm'],
       ['Alto',pkg.height_cm,'cm'],
       ['Cantidad de paquetes',pkg.package_count,'']
-    ].filter(([,value])=>value!==null&&value!==undefined&&String(value).trim()!=='');
-    const packageDetailsMarkup=packageRows.length
-      ?'<section class="package-details"><button type="button" class="more-details-button" aria-expanded="false" aria-controls="package-details-content">Ver más detalles del envío <span>＋</span></button><div id="package-details-content" class="package-details-content hidden"><h3>Detalles del paquete</h3><dl>'+packageRows.map(([label,value,unit])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+(unit?' '+unit:'')+'</dd></div>').join('')+'</dl><p class="package-note">Información logística registrada por ProEshop.</p></div></section>'
-      :'';
+    ];
+    const hasPackageDetails=packageRows.some(([,value])=>
+      value!==null&&value!==undefined&&String(value).trim()!==''
+    );
+    const packageDetailsMarkup=
+      '<section class="package-details">'+
+      '<button type="button" class="more-details-button" aria-expanded="false" aria-controls="package-details-content">Ver más <span>＋</span></button>'+
+      '<div id="package-details-content" class="package-details-content hidden">'+
+      '<h3>Detalles del paquete</h3>'+
+      (hasPackageDetails
+        ?'<dl>'+packageRows.map(([label,value,unit])=>'<div><dt>'+esc(label)+'</dt><dd>'+(value!==null&&value!==undefined&&String(value).trim()!==''?esc(value)+(unit?' '+unit:''):'Pendiente de registro')+'</dd></div>').join('')+'</dl><p class="package-note">Información logística registrada por ProEshop.</p>'
+        :'<p class="package-note">Aún no se han registrado los detalles de este paquete. Puedes consultarlos aquí cuando administración los agregue.</p>')+
+      '</div></section>';
     result.innerHTML='<div class="result-card">'+
       '<div class="result-head"><div><small>NÚMERO DE GUÍA</small><strong>'+esc(data.tracking_number)+'</strong></div><span>'+esc(data.status)+'</span></div>'+
       '<div class="identifiers"><span>Número de pedido</span><strong>'+esc(data.order_ref)+'</strong><span>Transportadora</span><strong>'+esc(data.carrier)+'</strong></div>'+
