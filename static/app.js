@@ -52,6 +52,8 @@ async function search(query){
     const mapPoint=events.slice().reverse().find(event=>validCoordinates(event.coordinates))?.coordinates||data.coordinates;
     const pkg=data.package_details||{};
     const packageRows=[
+      ['Descripción del producto',pkg.product_description,''],
+      ['Valor declarado',pkg.declared_value_usd,'USD'],
       ['Peso físico',pkg.weight_kg,'kg'],
       ['Tipo de envío',pkg.shipping_type,''],
       ['Peso volumétrico',pkg.volumetric_weight_kg,'kg'],
@@ -96,8 +98,14 @@ form.addEventListener('submit',event=>{
   search(input.value);
 });
 
+const hashQuery=window.location.hash.slice(1).trim();
 const directQuery=new URLSearchParams(window.location.search).get('q');
-if(directQuery){
-  input.value=directQuery;
+const initialQuery=hashQuery||directQuery;
+if(initialQuery){
+  input.value=initialQuery;
   form.requestSubmit();
 }
+window.addEventListener('hashchange',()=>{
+  const guide=window.location.hash.slice(1).trim();
+  if(guide){input.value=guide;form.requestSubmit();}
+});
