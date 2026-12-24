@@ -66,6 +66,8 @@
       <label>CIUDAD DESTINO<input name="destination_city"></label>
       <label>PAÍS DESTINO<input name="destination_country"></label>
       <label>DESCRIPCIÓN LOGÍSTICA<input name="package_description"></label>
+      <label>DESCRIPCIÓN DEL PRODUCTO<input name="product_description" maxlength="500" placeholder="Producto contenido en el envío"></label>
+      <label>VALOR DECLARADO (USD)<input name="declared_value_usd" type="number" min="0.01" step="0.01" placeholder="Ej. 23000.00"></label>
       <label>ENTREGA ESTIMADA<input name="estimated_delivery" placeholder="AAAA-MM-DD"></label>
       <label>PESO FÍSICO (KG)<input name="package_weight_kg" type="number" min="0.001" step="0.001"></label>
       <label>TIPO DE ENVÍO
@@ -94,6 +96,8 @@
           </div>
           <form method="post" action="/admin/shipments/{{ s.id }}/details" class="fields package-details-form">
             <input type="hidden" name="csrf" value="{{ request.session.get('csrf','') }}">
+            <label>DESCRIPCIÓN DEL PRODUCTO<input name="product_description" maxlength="500" value="{{ s.product_description or '' }}"></label>
+            <label>VALOR DECLARADO (USD)<input name="declared_value_usd" type="number" min="0.01" step="0.01" value="{{ s.declared_value_usd or '' }}"></label>
             <label>PESO FÍSICO (KG)<input name="package_weight_kg" type="number" min="0.001" step="0.001" value="{{ s.package_weight_kg or '' }}"></label>
             <label>TIPO DE ENVÍO
               <select name="shipping_type">
