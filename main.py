@@ -197,6 +197,8 @@ def init_db() -> None:
             ("width_cm", "REAL"),
             ("height_cm", "REAL"),
             ("package_count", "INTEGER"),
+            ("declared_value_usd", "REAL"),
+            ("product_description", "TEXT NOT NULL DEFAULT ''"),
         )
         for name, declaration in additive_columns:
             if name not in cols:
@@ -538,6 +540,8 @@ def public_record(conn, shipment):
             "width_cm": shipment["width_cm"],
             "height_cm": shipment["height_cm"],
             "package_count": shipment["package_count"],
+            "declared_value_usd": shipment["declared_value_usd"],
+            "product_description": shipment["product_description"] or None,
         },
         "events": [
             {
@@ -560,6 +564,19 @@ def public_record(conn, shipment):
         ],
     }
     return result
+
+def parse_declared_value(raw: str) -> float | None:
+    value = str(raw or "").strip().replace(",", ".")
+    if not value:
+        return None
+    try:
+        amount = float(value)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Valor declarado: introduce un número válido")
+    if not (0 < amount <= 1000000000):
+        raise HTTPException(status_code=422, detail="El valor declarado debe ser mayor que cero")
+    return round(amount, 2)
+
 
 def parse_package_details(
     weight: str, shipping_type: str, volumetric: str,
@@ -922,6 +939,8 @@ def manual_create(
     width_cm: str = Form(""),
     height_cm: str = Form(""),
     package_count: str = Form(""),
+    declared_value_usd: str = Form(""),
+    product_description: str = Form(""),
 ):
     require_csrf(request, csrf)
     order_ref = order_ref.strip()[:80]
@@ -936,6 +955,8 @@ def manual_create(
         package_weight_kg, shipping_type, volumetric_weight_kg,
         length_cm, width_cm, height_cm, package_count
     )
+    declared_value = parse_declared_value(declared_value_usd)
+    product_description = str(product_description or "").strip()[:1000]
 
     with db() as conn:
         exists = conn.execute(
@@ -960,9 +981,10 @@ def manual_create(
                 destination_city, destination_country,
                 package_description, estimated_delivery,
                 status, package_weight_kg, shipping_type, volumetric_weight_kg,
-                length_cm, width_cm, height_cm, package_count, created_at, updated_at
+                length_cm, width_cm, height_cm, package_count, declared_value_usd,
+                product_description, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 order_ref,
@@ -976,6 +998,8 @@ def manual_create(
                 estimated_delivery[:30],
                 "En preparación",
                 *package_details,
+                declared_value,
+                product_description,
                 stamp,
                 stamp,
             ),
@@ -1016,12 +1040,16 @@ def update_shipment_details(
     width_cm: str = Form(""),
     height_cm: str = Form(""),
     package_count: str = Form(""),
+    declared_value_usd: str = Form(""),
+    product_description: str = Form(""),
 ):
     require_csrf(request, csrf)
     details = parse_package_details(
         package_weight_kg, shipping_type, volumetric_weight_kg,
         length_cm, width_cm, height_cm, package_count
     )
+    declared_value = parse_declared_value(declared_value_usd)
+    product_description = str(product_description or "").strip()[:1000]
     with db() as conn:
         shipment = conn.execute("SELECT id, order_ref FROM shipments WHERE id=?", (shipment_id,)).fetchone()
         if not shipment:
@@ -1029,8 +1057,9 @@ def update_shipment_details(
         conn.execute(
             """UPDATE shipments SET package_weight_kg=?, shipping_type=?,
                volumetric_weight_kg=?, length_cm=?, width_cm=?, height_cm=?,
-               package_count=?, updated_at=? WHERE id=?""",
-            (*details, now_iso(), shipment_id),
+               package_count=?, declared_value_usd=?, product_description=?,
+               updated_at=? WHERE id=?""",
+            (*details, declared_value, product_description, now_iso(), shipment_id),
         )
         conn.execute(
             "INSERT INTO admin_audit(action, subject, created_at) VALUES (?, ?, ?)",
