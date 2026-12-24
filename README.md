@@ -1,6 +1,6 @@
-# ProEshop Global Tracking
+# CargoTrack — Rastreo internacional
 
-Plataforma independiente para gestionar envíos de **ProEshop Logistics**. No utiliza ni modifica la base de datos de ProEshop.
+Plataforma independiente de CargoTrack para gestionar envíos internacionales por vía aérea y marítima. Mantiene la integración existente con la tienda de origen sin acceder ni modificar su base de datos.
 
 ## Comportamiento acordado
 
@@ -11,7 +11,7 @@ Plataforma independiente para gestionar envíos de **ProEshop Logistics**. No ut
 - El portal público permite consultar por guía o referencia del pedido.
 - La consulta pública no expone nombre, correo, teléfono, dirección postal ni datos de pago.
 - Las actualizaciones manuales se identifican como **Actualización administrativa**.
-- El transportista siempre se muestra como **ProEshop Logistics**. No se simula integración con DHL, FedEx, UPS u otra transportadora.
+- La marca visible del servicio de rastreo es **CargoTrack**. No se simula integración con DHL, FedEx, UPS u otra transportadora.
 - El almacenamiento usa SQLite en `TRACKING_DATABASE_PATH`; en Railway se recomienda `/data/tracking.db`.
 
 ## Archivos
@@ -25,7 +25,7 @@ Plataforma independiente para gestionar envíos de **ProEshop Logistics**. No ut
 
 1. Sube el contenido de esta carpeta al repositorio GitHub `developercyan-cloud/proeshop-global-tracking` (no subas el ZIP dentro del repositorio).
 2. En Railway, crea un proyecto nuevo: **New Project → Deploy from GitHub Repo**.
-3. Selecciona `proeshop-global-tracking`. No reutilices el servicio ni el volumen de ProEshop.
+3. Selecciona `proeshop-global-tracking`. No reutilices servicios ni volúmenes de otros proyectos.
 4. En el servicio nuevo, abre **Volumes** y crea un volumen montado en `/data`.
 5. En **Variables**, configura las variables indicadas abajo.
 6. En **Settings → Networking**, genera un dominio público.
@@ -41,7 +41,7 @@ Plataforma independiente para gestionar envíos de **ProEshop Logistics**. No ut
 | `TRACKING_ADMIN_PASSWORD_HASH` | Hash PBKDF2-SHA256 descrito abajo |
 | `TRACKING_SYNC_SECRET` | Secreto aleatorio compartido para autenticar el webhook futuro |
 
-No compartas estos valores en chats ni los guardes en GitHub. No uses las credenciales de ProEshop.
+No compartas estos valores en chats ni los guardes en GitHub. No reutilices credenciales de otros servicios.
 
 ### Formato de contraseña
 
@@ -71,7 +71,7 @@ Ejemplo de cuerpo:
   "origin_country": "Colombia",
   "destination_city": "Medellín",
   "destination_country": "Colombia",
-  "package_description": "Paquete ProEshop",
+  "package_description": "Paquete internacional",
   "estimated_delivery": "2026-12-02"
 }
 ```
