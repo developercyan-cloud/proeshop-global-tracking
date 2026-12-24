@@ -1,9 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-:root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2c;--line:#203247;--muted:#91a2b6;--gold:#c9a66b;--white:#eef3f8}
+:root{color-scheme:dark;--bg:#06152a;--panel:#0b2038;--line:#173c5b;--muted:#91a9bf;--gold:#12c9e8;--white:#eef7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 12%,#172b42 0,transparent 48%),var(--bg);color:var(--white);font-family:'DM Sans',sans-serif;min-height:100vh}
 .top{height:78px;padding:0 clamp(20px,6vw,86px);border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:12px;color:var(--white);text-decoration:none;font:800 13px Manrope;letter-spacing:2px}
-.brand small{display:block;color:var(--gold);font:600 9px 'DM Sans';letter-spacing:3px;margin-top:5px}
+ .brand-logo{display:block;width:210px;height:auto;max-height:54px;object-fit:contain}.brand small{display:block;color:var(--gold);font:600 9px 'DM Sans';letter-spacing:3px;margin-top:5px}
 .mark{width:36px;height:36px;border:1px solid var(--gold);color:var(--gold);display:grid;place-items:center;font:700 20px Manrope}
 .admin-link,.ghost{color:var(--muted);text-decoration:none;font-size:12px;background:none;border:0;cursor:pointer}
 .hero{max-width:850px;margin:auto;padding:100px 24px 85px;text-align:center}
