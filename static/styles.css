@@ -53,3 +53,51 @@ button{background:var(--gold);border:0;color:#111b27;padding:0 22px;font:700 12p
 .package-note{color:var(--muted);font-size:10px;margin:13px 0 0}
 .package-details-form{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
 @media(max-width:600px){.package-details-content dl{grid-template-columns:1fr}}
+
+
+/* CargoTrack light identity: white primary, deep blue secondary */
+:root{color-scheme:light;--bg:#ffffff;--panel:#ffffff;--line:#d8e5ef;--muted:#61788e;--gold:#087eae;--white:#102c46}
+body{background:#fff;color:#102c46}
+.top{background:#fff;border-bottom:1px solid #e3edf4}
+.brand{color:#102c46}
+.admin-link,.ghost{color:#315c7c}
+.hero{background:#fff}
+.eyebrow{color:#087eae}
+h1{color:#102c46}
+h1 em{color:#087eae}
+.lead{color:#61788e}
+.lookup{background:#f5f9fc;border:1px solid #d8e5ef;box-shadow:0 18px 55px #123a5812}
+.lookup label,.fields label,.login label{color:#48657e}
+.lookup input,.fields input,.fields select,.login input{background:#fff;border:1px solid #cbdbe7;color:#102c46}
+.lookup input::placeholder,.fields input::placeholder{color:#91a5b5}
+button{background:#087eae;color:#fff}
+button:hover{background:#06688f}
+.hint{color:#61788e}
+.result-card,.panel{background:#fff;border:1px solid #d8e5ef;box-shadow:0 12px 34px #123a580c;color:#102c46}
+.result-head span,.status{color:#087eae}
+.result-head>span{border-color:#087eae55;background:#eaf7fc}
+.route{border-color:#d8e5ef}
+.route small,.shipment small,.result-head small,.identifiers span,.updated,.estimated{color:#61788e}
+.timeline{border-left-color:#c4d7e5}
+.timeline b{color:#173b58}
+.timeline article p{color:#526d83}
+.timeline article small,.timeline small{color:#7b91a3}
+.timeline article:before,.timeline-dot{background:#087eae}
+.timeline-dot{box-shadow:0 0 0 4px #087eae20}
+.updated strong,.estimated strong{color:#173b58}
+.package-details{border-color:#d8e5ef}
+.more-details-button{background:#eaf5fa;color:#087eae}
+.more-details-button:hover{background:#dceef6}
+.package-details-content{background:#f7fafc}
+.package-details-content dl>div{border-bottom-color:#e4edf3}
+.package-details-content dt,.package-note{color:#61788e}
+.package-details-content dd{color:#173b58}
+.package-details-form{border-color:#d8e5ef}
+footer{background:#fff;color:#6d8294;border-top:1px solid #e3edf4}
+.map-section iframe{border-color:#d8e5ef}
+.map-section>a,.proof a{color:#087eae}
+.error{color:#b42318}
+.result-card{box-shadow:0 16px 42px #123a5810}
+.more-details-button{border:0}
+.mark{border-color:#087eae;color:#087eae}
+@media(max-width:600px){.top{background:#fff}}
