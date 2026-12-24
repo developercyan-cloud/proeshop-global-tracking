@@ -48,7 +48,7 @@ STATUSES = [
 ]
 
 app = FastAPI(
-    title="ProEshop Global Tracking",
+    title="CargoTrack · Rastreo internacional",
     docs_url=None,
     redoc_url=None,
 )
@@ -122,7 +122,7 @@ def init_db() -> None:
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               order_ref TEXT NOT NULL UNIQUE,
               tracking_number TEXT NOT NULL UNIQUE,
-              carrier TEXT NOT NULL DEFAULT 'ProEshop Logistics',
+              carrier TEXT NOT NULL DEFAULT 'CargoTrack',
               origin_city TEXT,
               origin_country TEXT,
               destination_city TEXT,
@@ -245,7 +245,7 @@ def send_tracking_sms(phone: str, consent: bool, tracking_number: str, status: s
         if TRACKING_PUBLIC_URL else tracking_number
     )
     body = (
-        f"ProEshop Logistics: {tracking_number} - {status}. "
+        f"CargoTrack: {tracking_number} - {status}. "
         f"{description[:180]} Seguimiento: {tracking_url}"
     )
     endpoint = (
@@ -518,7 +518,7 @@ def public_record(conn, shipment):
     result = {
         "tracking_number": shipment["tracking_number"],
         "order_ref": shipment["order_ref"],
-        "carrier": "ProEshop Logistics",
+        "carrier": "CargoTrack",
         "origin": {
             "city": shipment["origin_city"],
             "country": shipment["origin_country"],
@@ -556,7 +556,7 @@ def public_record(conn, shipment):
                 "source_label": (
                     "Actualización administrativa"
                     if event["source"] == "admin"
-                    else "Evento recibido de ProEshop"
+                    else "Evento recibido del sistema de pedidos"
                 ),
                 "created_at": event["created_at"],
             }
@@ -634,7 +634,7 @@ def create_from_webhook(payload: dict[str, Any]):
         if not isinstance(payload.get(key), str) or not payload[key].strip():
             raise HTTPException(status_code=422, detail="Datos de integración no válidos")
 
-    # ProEshop creates the guide when the order reaches "Enviado".
+    # The connected order system creates the guide when the order reaches "Enviado".
     if payload["status"].strip().casefold() != "enviado":
         return {"result": "ignored_status"}
 
@@ -685,7 +685,7 @@ def create_from_webhook(payload: dict[str, Any]):
                 if old_status.casefold() != "despachado":
                     add_event(
                         conn, shipment["id"], "Despachado",
-                        "Pedido enviado desde ProEshop", source="proeshop"
+                        "Pedido despachado desde la tienda integrada", source="proeshop"
                     )
                     should_send_sms = True
                 result = "updated"
@@ -705,7 +705,7 @@ def create_from_webhook(payload: dict[str, Any]):
                         estimated_delivery, status, customer_phone, sms_consent, created_at, updated_at
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (
-                        order_ref, tracking, "ProEshop Logistics",
+                        order_ref, tracking, "CargoTrack",
                         str(payload.get("origin_city") or "")[:80] or None,
                         str(payload.get("origin_country") or "")[:80] or None,
                         str(payload.get("destination_city") or "")[:80] or None,
@@ -720,7 +720,7 @@ def create_from_webhook(payload: dict[str, Any]):
                 ).fetchone()["id"])
                 add_event(
                     conn, shipment_id, "Despachado",
-                    "Pedido enviado desde ProEshop", source="proeshop"
+                    "Pedido despachado desde la tienda integrada", source="proeshop"
                 )
                 sms_phone = phone
                 sms_consent = consent
@@ -815,7 +815,7 @@ async def proeshop_tracking_links(request: Request, x_proeshop_timestamp: str = 
 def health():
     return {
         "status": "ok",
-        "service": "proeshop-global-tracking",
+        "service": "cargotrack",
     }
 
 
@@ -988,7 +988,7 @@ def manual_create(
             (
                 order_ref,
                 tracking,
-                "ProEshop Logistics",
+                "CargoTrack",
                 origin_city[:80],
                 origin_country[:80],
                 destination_city[:80],

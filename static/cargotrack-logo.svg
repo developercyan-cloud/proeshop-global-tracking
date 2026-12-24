@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 210" role="img" aria-labelledby="title desc">
+<title id="title">CargoTrack</title><desc id="desc">Logotipo de logística internacional con globo, avión y buque de carga.</desc>
+<defs><linearGradient id="ocean" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0a3c70"/><stop offset="1" stop-color="#071a35"/></linearGradient><linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#19e0ed"/><stop offset="1" stop-color="#0789c9"/></linearGradient></defs>
+<g transform="translate(8 8)">
+<circle cx="95" cy="91" r="78" fill="url(#ocean)" stroke="#13c8e8" stroke-width="5"/>
+<path d="M20 91h150M95 14c-28 24-40 49-40 77s12 53 40 77M95 14c28 24 40 49 40 77s-12 53-40 77M30 51c39 18 91 18 130 0M30 131c39-18 91-18 130 0" fill="none" stroke="#13c8e8" stroke-width="3" opacity=".75"/>
+<path d="M72 69l105-39-35 31 35 5-5 8-48-2-24 19-8-4 13-20-29 8z" fill="#f4fbff" stroke="#0a3157" stroke-width="2"/>
+<path d="M28 125h132l-18 25H47z" fill="#071a35" stroke="#13c8e8" stroke-width="3"/>
+<path d="M43 121l20-17h66l22 17z" fill="#0c4a78"/><path d="M57 107v14m21-14v14m21-14v14m21-14v14" stroke="#19d7e8" stroke-width="4"/>
+<path d="M19 158q34-17 67 0t67 0" fill="none" stroke="#13c8e8" stroke-width="5" stroke-linecap="round"/>
+</g>
+<text x="205" y="108" font-family="Arial,Helvetica,sans-serif" font-size="76" font-weight="800" letter-spacing="-3" fill="#f4faff">Cargo<tspan fill="#13c8e8">Track</tspan></text>
+<path d="M210 133h472" stroke="#13c8e8" stroke-width="3" stroke-linecap="round"/>
+<text x="212" y="165" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" letter-spacing="6" fill="#9bb6ca">RASTREO INTERNACIONAL</text>
+</svg>

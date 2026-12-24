@@ -71,7 +71,7 @@ async function search(query){
       '<div id="package-details-content" class="package-details-content hidden">'+
       '<h3>Detalles del paquete</h3>'+
       (hasPackageDetails
-        ?'<dl>'+packageRows.map(([label,value,unit])=>'<div><dt>'+esc(label)+'</dt><dd>'+(value!==null&&value!==undefined&&String(value).trim()!==''?esc(value)+(unit?' '+unit:''):'Pendiente de registro')+'</dd></div>').join('')+'</dl><p class="package-note">Información logística registrada por ProEshop.</p>'
+        ?'<dl>'+packageRows.map(([label,value,unit])=>'<div><dt>'+esc(label)+'</dt><dd>'+(value!==null&&value!==undefined&&String(value).trim()!==''?esc(value)+(unit?' '+unit:''):'Pendiente de registro')+'</dd></div>').join('')+'</dl><p class="package-note">Información logística registrada por CargoTrack.</p>'
         :'<p class="package-note">Aún no se han registrado los detalles de este paquete. Puedes consultarlos aquí cuando administración los agregue.</p>')+
       '</div></section>';
     result.innerHTML='<div class="result-card">'+
