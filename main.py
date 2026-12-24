@@ -962,7 +962,7 @@ def manual_create(
                 status, package_weight_kg, shipping_type, volumetric_weight_kg,
                 length_cm, width_cm, height_cm, package_count, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 order_ref,
