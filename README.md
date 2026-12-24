@@ -51,9 +51,9 @@ No compartas estos valores en chats ni los guardes en GitHub. No reutilices cred
 
 El salt debe ser aleatorio y el hash debe ser PBKDF2-HMAC-SHA256 con al menos 310.000 iteraciones. Usa un gestor de contraseñas o una herramienta segura local para generarlo. No introduzcas la contraseña en esta conversación.
 
-## Webhook futuro desde ProEshop
+## Integración con el sistema de pedidos existente
 
-**La integración no queda activa por desplegar este repositorio.** Más adelante habrá que configurar el backend de ProEshop para enviar el evento cuando un pedido cambie a `Enviado`. Ese cambio en ProEshop no está incluido aquí.
+**Compatibilidad técnica:** CargoTrack conserva las rutas y cabeceras de integración existentes para no interrumpir el sistema de pedidos conectado. El backend de origen debe enviar el evento cuando un pedido cambie a `Enviado`; el cambio en ese backend no está incluido aquí.
 
 - Método: `POST`
 - Ruta: `/api/integrations/proeshop/orders`
