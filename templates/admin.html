@@ -8,7 +8,7 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/"><span class="mark">P</span><span>PROESHOP<small>GLOBAL TRACKING</small></span></a>
+  <a class="brand" href="/" aria-label="CargoTrack inicio"><img src="/static/cargotrack-logo.svg" alt="CargoTrack" class="brand-logo"></a>
   <form method="post" action="/admin/logout"><button class="ghost">Cerrar sesión</button></form>
 </header>
 
@@ -20,9 +20,9 @@
   <section class="panel">
     <h2>Pedidos pendientes de despacho</h2>
     <p class="hint">
-      Pedidos Confirmados o En proceso recibidos desde ProEshop.
+      Pedidos Confirmados o En proceso recibidos desde la tienda integrada.
       Son visibles únicamente en este panel: todavía no tienen guía y no son rastreables públicamente.
-      La guía se crea cuando ProEshop notifica el estado exacto Enviado.
+      La guía se crea cuando la tienda integrada notifica el estado exacto Enviado.
     </p>
     {% if pre_dispatch_orders %}
       {% for p in pre_dispatch_orders %}
@@ -48,7 +48,7 @@
         </article>
       {% endfor %}
     {% else %}
-      <p class="hint">No hay pedidos pendientes de despacho recibidos desde ProEshop.</p>
+      <p class="hint">No hay pedidos pendientes de despacho recibidos desde la tienda integrada.</p>
     {% endif %}
   </section>
 
@@ -78,7 +78,7 @@
       <label>ANCHO (CM)<input name="width_cm" type="number" min="0.001" step="0.001"></label>
       <label>ALTO (CM)<input name="height_cm" type="number" min="0.001" step="0.001"></label>
       <label>CANTIDAD DE PAQUETES<input name="package_count" type="number" min="1" step="1" value="1"></label>
-      <button>Crear guía ProEshop →</button>
+      <button>Crear guía CargoTrack →</button>
     </form>
   </section>
 
