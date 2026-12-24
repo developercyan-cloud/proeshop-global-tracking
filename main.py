@@ -187,7 +187,18 @@ def init_db() -> None:
             """
         )
         cols = {row["name"] for row in conn.execute("PRAGMA table_info(shipments)").fetchall()}
-        for name, declaration in (("customer_phone", "TEXT NOT NULL DEFAULT ''"), ("sms_consent", "INTEGER NOT NULL DEFAULT 0")):
+        additive_columns = (
+            ("customer_phone", "TEXT NOT NULL DEFAULT ''"),
+            ("sms_consent", "INTEGER NOT NULL DEFAULT 0"),
+            ("package_weight_kg", "REAL"),
+            ("shipping_type", "TEXT NOT NULL DEFAULT ''"),
+            ("volumetric_weight_kg", "REAL"),
+            ("length_cm", "REAL"),
+            ("width_cm", "REAL"),
+            ("height_cm", "REAL"),
+            ("package_count", "INTEGER"),
+        )
+        for name, declaration in additive_columns:
             if name not in cols:
                 conn.execute(f"ALTER TABLE shipments ADD COLUMN {name} {declaration}")
 
@@ -519,6 +530,15 @@ def public_record(conn, shipment):
         "updated_at": shipment["updated_at"],
         "coordinates": _coordinate_pair(shipment),
         "delivery_proof": _stored_delivery_proof(shipment),
+        "package_details": {
+            "weight_kg": shipment["package_weight_kg"],
+            "shipping_type": shipment["shipping_type"] or None,
+            "volumetric_weight_kg": shipment["volumetric_weight_kg"],
+            "length_cm": shipment["length_cm"],
+            "width_cm": shipment["width_cm"],
+            "height_cm": shipment["height_cm"],
+            "package_count": shipment["package_count"],
+        },
         "events": [
             {
                 "status": event["status"],
@@ -540,6 +560,44 @@ def public_record(conn, shipment):
         ],
     }
     return result
+
+def parse_package_details(
+    weight: str, shipping_type: str, volumetric: str,
+    length: str, width: str, height: str, count: str
+) -> tuple[Any, ...]:
+    def optional_number(raw: str, label: str, maximum: float = 100000.0):
+        value = str(raw or "").strip()
+        if not value:
+            return None
+        try:
+            number = float(value.replace(",", "."))
+        except ValueError:
+            raise HTTPException(status_code=422, detail=f"{label}: introduce un número válido")
+        if not (0 < number <= maximum):
+            raise HTTPException(status_code=422, detail=f"{label}: el valor debe ser mayor que cero")
+        return round(number, 3)
+
+    allowed_types = {"Aéreo", "Marítimo", "Terrestre", "Express", "Económico"}
+    kind = str(shipping_type or "").strip()
+    if kind and kind not in allowed_types:
+        raise HTTPException(status_code=422, detail="Tipo de envío no válido")
+    w = optional_number(weight, "Peso físico", 100000)
+    l = optional_number(length, "Largo", 100000)
+    wi = optional_number(width, "Ancho", 100000)
+    h = optional_number(height, "Alto", 100000)
+    v = optional_number(volumetric, "Peso volumétrico", 100000)
+    count_value = None
+    if str(count or "").strip():
+        try:
+            count_value = int(count)
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Cantidad de paquetes no válida")
+        if count_value < 1 or count_value > 10000:
+            raise HTTPException(status_code=422, detail="Cantidad de paquetes debe estar entre 1 y 10000")
+    if v is None and l is not None and wi is not None and h is not None:
+        v = round((l * wi * h) / 5000, 3)
+    return (w, kind, v, l, wi, h, count_value)
+
 
 def require_admin(request: Request) -> None:
     if not request.session.get("admin"):
@@ -857,6 +915,13 @@ def manual_create(
     destination_country: str = Form(""),
     package_description: str = Form(""),
     estimated_delivery: str = Form(""),
+    package_weight_kg: str = Form(""),
+    shipping_type: str = Form(""),
+    volumetric_weight_kg: str = Form(""),
+    length_cm: str = Form(""),
+    width_cm: str = Form(""),
+    height_cm: str = Form(""),
+    package_count: str = Form(""),
 ):
     require_csrf(request, csrf)
     order_ref = order_ref.strip()[:80]
@@ -866,6 +931,11 @@ def manual_create(
             status_code=422,
             detail="Número de pedido obligatorio",
         )
+
+    package_details = parse_package_details(
+        package_weight_kg, shipping_type, volumetric_weight_kg,
+        length_cm, width_cm, height_cm, package_count
+    )
 
     with db() as conn:
         exists = conn.execute(
@@ -889,9 +959,10 @@ def manual_create(
                 origin_city, origin_country,
                 destination_city, destination_country,
                 package_description, estimated_delivery,
-                status, created_at, updated_at
+                status, package_weight_kg, shipping_type, volumetric_weight_kg,
+                length_cm, width_cm, height_cm, package_count, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 order_ref,
@@ -904,6 +975,7 @@ def manual_create(
                 package_description[:160],
                 estimated_delivery[:30],
                 "En preparación",
+                *package_details,
                 stamp,
                 stamp,
             ),
@@ -929,6 +1001,41 @@ def manual_create(
             ("manual_shipment", order_ref, stamp),
         )
 
+    return RedirectResponse("/admin", status_code=303)
+
+
+@app.post("/admin/shipments/{shipment_id}/details")
+def update_shipment_details(
+    shipment_id: int,
+    request: Request,
+    csrf: str = Form(...),
+    package_weight_kg: str = Form(""),
+    shipping_type: str = Form(""),
+    volumetric_weight_kg: str = Form(""),
+    length_cm: str = Form(""),
+    width_cm: str = Form(""),
+    height_cm: str = Form(""),
+    package_count: str = Form(""),
+):
+    require_csrf(request, csrf)
+    details = parse_package_details(
+        package_weight_kg, shipping_type, volumetric_weight_kg,
+        length_cm, width_cm, height_cm, package_count
+    )
+    with db() as conn:
+        shipment = conn.execute("SELECT id, order_ref FROM shipments WHERE id=?", (shipment_id,)).fetchone()
+        if not shipment:
+            raise HTTPException(status_code=404, detail="Envío no encontrado")
+        conn.execute(
+            """UPDATE shipments SET package_weight_kg=?, shipping_type=?,
+               volumetric_weight_kg=?, length_cm=?, width_cm=?, height_cm=?,
+               package_count=?, updated_at=? WHERE id=?""",
+            (*details, now_iso(), shipment_id),
+        )
+        conn.execute(
+            "INSERT INTO admin_audit(action, subject, created_at) VALUES (?, ?, ?)",
+            ("package_details_updated", shipment["order_ref"], now_iso()),
+        )
     return RedirectResponse("/admin", status_code=303)
 
 
