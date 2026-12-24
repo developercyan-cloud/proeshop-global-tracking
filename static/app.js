@@ -58,7 +58,9 @@ async function search(query){
       ['Largo',pkg.length_cm,'cm'],
       ['Ancho',pkg.width_cm,'cm'],
       ['Alto',pkg.height_cm,'cm'],
-      ['Cantidad de paquetes',pkg.package_count,'']
+      ['Cantidad de paquetes',pkg.package_count,''],
+      ['Valor declarado',pkg.declared_value_usd,'USD'],
+      ['Descripción del producto',pkg.product_description,'']
     ].filter(([,value])=>value!==null&&value!==undefined&&String(value).trim()!=='');
     const packageDetailsMarkup=packageRows.length
       ?'<section class="package-details"><button type="button" class="more-details-button" aria-expanded="false" aria-controls="package-details-content">Ver más detalles del envío <span>＋</span></button><div id="package-details-content" class="package-details-content hidden"><h3>Detalles del paquete</h3><dl>'+packageRows.map(([label,value,unit])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+(unit?' '+unit:'')+'</dd></div>').join('')+'</dl><p class="package-note">Información logística registrada por ProEshop.</p></div></section>'
@@ -96,8 +98,17 @@ form.addEventListener('submit',event=>{
   search(input.value);
 });
 
-const directQuery=new URLSearchParams(window.location.search).get('q');
-if(directQuery){
-  input.value=directQuery;
-  form.requestSubmit();
+function queryFromHash(){
+  const raw=window.location.hash.slice(1).trim();
+  if(!raw)return '';
+  try{return decodeURIComponent(raw).trim()}catch(_){return raw}
 }
+function runDirectTracking(){
+  const query=new URLSearchParams(window.location.search).get('q')||queryFromHash();
+  if(query){
+    input.value=query;
+    form.requestSubmit();
+  }
+}
+runDirectTracking();
+window.addEventListener('hashchange',runDirectTracking);
