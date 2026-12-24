@@ -67,6 +67,15 @@
       <label>PAÍS DESTINO<input name="destination_country"></label>
       <label>DESCRIPCIÓN LOGÍSTICA<input name="package_description"></label>
       <label>ENTREGA ESTIMADA<input name="estimated_delivery" placeholder="AAAA-MM-DD"></label>
+      <label>PESO FÍSICO (KG)<input name="package_weight_kg" type="number" min="0.001" step="0.001"></label>
+      <label>TIPO DE ENVÍO
+        <select name="shipping_type"><option value="">Seleccionar</option><option>Aéreo</option><option>Marítimo</option><option>Terrestre</option><option>Express</option><option>Económico</option></select>
+      </label>
+      <label>PESO VOLUMÉTRICO (KG)<input name="volumetric_weight_kg" type="number" min="0.001" step="0.001" placeholder="Se calcula si dejas vacío"></label>
+      <label>LARGO (CM)<input name="length_cm" type="number" min="0.001" step="0.001"></label>
+      <label>ANCHO (CM)<input name="width_cm" type="number" min="0.001" step="0.001"></label>
+      <label>ALTO (CM)<input name="height_cm" type="number" min="0.001" step="0.001"></label>
+      <label>CANTIDAD DE PAQUETES<input name="package_count" type="number" min="1" step="1" value="1"></label>
       <button>Crear guía ProEshop →</button>
     </form>
   </section>
@@ -83,6 +92,25 @@
             </div>
             <span class="status">{{ s.status }}</span>
           </div>
+          <form method="post" action="/admin/shipments/{{ s.id }}/details" class="fields package-details-form">
+            <input type="hidden" name="csrf" value="{{ request.session.get('csrf','') }}">
+            <label>PESO FÍSICO (KG)<input name="package_weight_kg" type="number" min="0.001" step="0.001" value="{{ s.package_weight_kg or '' }}"></label>
+            <label>TIPO DE ENVÍO
+              <select name="shipping_type">
+                <option value="">Seleccionar</option>
+                {% for kind in ['Aéreo','Marítimo','Terrestre','Express','Económico'] %}
+                  <option value="{{ kind }}" {% if s.shipping_type == kind %}selected{% endif %}>{{ kind }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>PESO VOLUMÉTRICO (KG)<input name="volumetric_weight_kg" type="number" min="0.001" step="0.001" value="{{ s.volumetric_weight_kg or '' }}" placeholder="Automático si se dejan dimensiones"></label>
+            <label>LARGO (CM)<input name="length_cm" type="number" min="0.001" step="0.001" value="{{ s.length_cm or '' }}"></label>
+            <label>ANCHO (CM)<input name="width_cm" type="number" min="0.001" step="0.001" value="{{ s.width_cm or '' }}"></label>
+            <label>ALTO (CM)<input name="height_cm" type="number" min="0.001" step="0.001" value="{{ s.height_cm or '' }}"></label>
+            <label>CANTIDAD DE PAQUETES<input name="package_count" type="number" min="1" step="1" value="{{ s.package_count or '' }}"></label>
+            <p class="hint">El peso volumétrico se calcula como largo × ancho × alto ÷ 5000 cuando no introduces un valor manual.</p>
+            <button>Guardar detalles del paquete</button>
+          </form>
           <form method="post" action="/admin/shipments/{{ s.id }}/events" class="fields event-form">
             <input type="hidden" name="csrf" value="{{ request.session.get('csrf','') }}">
             <label>ESTADO
