@@ -74,8 +74,6 @@ async function search(query){
       '<section class="timeline-section"><h3>Movimientos</h3><div class="timeline">'+
       (events.length?events.map(event=>'<article><span class="timeline-dot"></span><div><b>'+esc(event.status)+'</b><p>'+esc(event.location||'Ubicación no disponible')+'</p><small>'+formatDate(event.created_at)+'</small></div></article>').join(''):'<p class="empty-timeline">Aún no hay movimientos registrados.</p>')+
       '</div></section></div>';
-  }catch(error){
-    result.innerHTML='<div class="result-card error">'+esc(error.message||'No se encontró información de seguimiento. Verifica el número e inténtalo nuevamente.')+'</div>';
     const detailsButton=result.querySelector('.more-details-button');
     if(detailsButton){
       detailsButton.addEventListener('click',()=>{
@@ -86,6 +84,8 @@ async function search(query){
         panel.classList.toggle('hidden',expanded);
       });
     }
+  }catch(error){
+    result.innerHTML='<div class="result-card error">'+esc(error.message||'No se encontró información de seguimiento. Verifica el número e inténtalo nuevamente.')+'</div>';
   }finally{
     result.setAttribute('aria-busy','false');
   }
