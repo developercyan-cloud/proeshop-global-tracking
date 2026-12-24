@@ -50,16 +50,40 @@ async function search(query){
     if(!response.ok)throw Error(data.detail||'No se encontró información de seguimiento.');
     const events=Array.isArray(data.events)?data.events:[];
     const mapPoint=events.slice().reverse().find(event=>validCoordinates(event.coordinates))?.coordinates||data.coordinates;
+    const pkg=data.package_details||{};
+    const packageRows=[
+      ['Peso físico',pkg.weight_kg,'kg'],
+      ['Tipo de envío',pkg.shipping_type,''],
+      ['Peso volumétrico',pkg.volumetric_weight_kg,'kg'],
+      ['Largo',pkg.length_cm,'cm'],
+      ['Ancho',pkg.width_cm,'cm'],
+      ['Alto',pkg.height_cm,'cm'],
+      ['Cantidad de paquetes',pkg.package_count,'']
+    ].filter(([,value])=>value!==null&&value!==undefined&&String(value).trim()!=='');
+    const packageDetailsMarkup=packageRows.length
+      ?'<section class="package-details"><button type="button" class="more-details-button" aria-expanded="false" aria-controls="package-details-content">Ver más detalles del envío <span>＋</span></button><div id="package-details-content" class="package-details-content hidden"><h3>Detalles del paquete</h3><dl>'+packageRows.map(([label,value,unit])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+(unit?' '+unit:'')+'</dd></div>').join('')+'</dl><p class="package-note">Información logística registrada por ProEshop.</p></div></section>'
+      :'';
     result.innerHTML='<div class="result-card">'+
       '<div class="result-head"><div><small>NÚMERO DE GUÍA</small><strong>'+esc(data.tracking_number)+'</strong></div><span>'+esc(data.status)+'</span></div>'+
       '<div class="identifiers"><span>Número de pedido</span><strong>'+esc(data.order_ref)+'</strong><span>Transportadora</span><strong>'+esc(data.carrier)+'</strong></div>'+
       '<p class="updated">Última actualización: <strong>'+formatDate(data.updated_at)+'</strong></p>'+
       '<div class="route"><div><small>ORIGEN</small><b>'+locationLabel(data.origin)+'</b></div><div><small>DESTINO</small><b>'+locationLabel(data.destination)+'</b></div></div>'+
       '<p class="estimated">Entrega estimada: <strong>'+esc(data.estimated_delivery||'Por confirmar')+'</strong></p>'+
+      packageDetailsMarkup+
       mapMarkup(mapPoint)+proofMarkup(data.delivery_proof)+
       '<section class="timeline-section"><h3>Movimientos</h3><div class="timeline">'+
       (events.length?events.map(event=>'<article><span class="timeline-dot"></span><div><b>'+esc(event.status)+'</b><p>'+esc(event.location||'Ubicación no disponible')+'</p><small>'+formatDate(event.created_at)+'</small></div></article>').join(''):'<p class="empty-timeline">Aún no hay movimientos registrados.</p>')+
       '</div></section></div>';
+    const detailsButton=result.querySelector('.more-details-button');
+    if(detailsButton){
+      detailsButton.addEventListener('click',()=>{
+        const panel=result.querySelector('#package-details-content');
+        const expanded=detailsButton.getAttribute('aria-expanded')==='true';
+        detailsButton.setAttribute('aria-expanded',String(!expanded));
+        detailsButton.querySelector('span').textContent=expanded?'＋':'－';
+        panel.classList.toggle('hidden',expanded);
+      });
+    }
   }catch(error){
     result.innerHTML='<div class="result-card error">'+esc(error.message||'No se encontró información de seguimiento. Verifica el número e inténtalo nuevamente.')+'</div>';
   }finally{
