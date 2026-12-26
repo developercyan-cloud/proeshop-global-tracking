@@ -78,7 +78,7 @@ async function search(query){
       '<div class="result-head"><div><small>NÚMERO DE GUÍA</small><strong>'+esc(data.tracking_number)+'</strong></div><span>'+esc(data.status)+'</span></div>'+
       '<div class="identifiers"><span>Número de pedido</span><strong>'+esc(data.order_ref)+'</strong><span>Transportadora</span><strong>'+esc(data.carrier)+'</strong></div>'+
       '<p class="updated">Última actualización: <strong>'+formatDate(data.updated_at)+'</strong></p>'+
-      '<div class="route"><div><small>ORIGEN</small><b>'+locationLabel(data.origin)+'</b></div><div><small>DESTINO</small><b>'+locationLabel(data.destination)+'</b></div></div>'+
+      '<div class="route"><div><small>ORIGEN</small><b>'+locationLabel(data.origin)+'</b>'+(pkg.product_description?'<p class="origin-description">'+esc(pkg.product_description)+'</p>':'')+'</div><div><small>DESTINO</small><b>'+locationLabel(data.destination)+'</b></div></div>'+
       '<p class="estimated">Entrega estimada: <strong>'+esc(data.estimated_delivery||'Por confirmar')+'</strong></p>'+
       packageDetailsMarkup+
       mapMarkup(mapPoint)+proofMarkup(data.delivery_proof)+
