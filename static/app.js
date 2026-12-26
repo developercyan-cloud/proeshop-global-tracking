@@ -83,7 +83,7 @@ async function search(query){
       packageDetailsMarkup+
       mapMarkup(mapPoint)+proofMarkup(data.delivery_proof)+
       '<section class="timeline-section"><h3>Movimientos</h3><div class="timeline">'+
-      (events.length?events.map(event=>'<article><span class="timeline-dot"></span><div><b>'+esc(event.status)+'</b><p>'+esc(event.location||'Ubicación no disponible')+'</p><small>'+formatDate(event.created_at)+'</small></div></article>').join(''):'<p class="empty-timeline">Aún no hay movimientos registrados.</p>')+
+      (events.length?events.map(event=>'<article><span class="timeline-dot"></span><div><b>'+esc(event.status)+'</b><p>'+esc(event.location||'Ubicación no disponible')+'</p>'+(event.description?'<p class="timeline-description">'+esc(event.description)+'</p>':'')+'<small>'+formatDate(event.created_at)+'</small></div></article>').join(''):'<p class="empty-timeline">Aún no hay movimientos registrados.</p>')+
       '</div></section></div>';
     const detailsButton=result.querySelector('.more-details-button');
     if(detailsButton){

@@ -546,7 +546,7 @@ def public_record(conn, shipment):
         "events": [
             {
                 "status": event["status"],
-                # Do not expose free-form descriptions, which may contain personal data.
+                "description": event["description"],
                 "location": ", ".join(
                     value
                     for value in (event["city"], event["country"])
