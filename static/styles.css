@@ -102,3 +102,6 @@ footer{background:#fff;color:#6d8294;border-top:1px solid #e3edf4}
 .mark{border-color:#087eae;color:#087eae}
 @media(max-width:600px){.top{background:#fff}}
 .origin-description{margin:8px 0 0;color:#526d83;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+
+
+.timeline-description{margin:4px 0 6px;color:#334155;font-size:.9rem;line-height:1.45;white-space:pre-wrap}
